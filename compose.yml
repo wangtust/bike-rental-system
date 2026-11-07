@@ -1,0 +1,37 @@
+services:
+  oceanbase:
+    image: oceanbase/oceanbase-ce:latest
+    container_name: bike-oceanbase
+    environment:
+      MODE: mini
+      OB_TENANT_PASSWORD: ${OB_TENANT_PASSWORD:-obpass123}
+    ports:
+      - "127.0.0.1:2881:2881"
+    volumes:
+      - oceanbase_data:/root/ob
+      - oceanbase_cluster:/root/.obd/cluster
+    # OceanBase needs significant memory. For an M-series 8GB Mac,
+    # use SQLite preview in README; run OceanBase on a >= 16 GB machine.
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: "mysql+pymysql://root%40test:${OB_TENANT_PASSWORD:-obpass123}@oceanbase:2881/bike_rental?charset=utf8mb4"
+      JWT_SECRET: ${JWT_SECRET:-replace-this-with-a-random-string-at-least-32-chars}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - oceanbase
+    restart: on-failure
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+volumes:
+  oceanbase_data:
+  oceanbase_cluster:
