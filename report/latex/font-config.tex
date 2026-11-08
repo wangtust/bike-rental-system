@@ -1,0 +1,84 @@
+% !TeX encoding = UTF-8
+% 字体配置 / Word规范中文字体
+% 原 Word 要求: 正文小四宋体，表格内容五号宋体；一级/三级标题黑体，
+% 二级标题仿宋，封面数据楷体，图说和表题五号黑体。
+%
+% 重要：本项目不提供/捆绑商业字体文件。必须在本机合法安装相应字体，
+% 才能让生成的 PDF 真正嵌入与 Word 相同的字体。
+%
+% 选择顺序：先检查精确的 Word 字体名称，次选 macOS 的字体，
+% 最后为可编译预览退回开源字体（此时字形不完全相同）。
+% 这些检测由 fontspec 进行，不使用 C:/Windows/... 等固定路径。
+
+\def\dbsong{Noto Serif CJK SC}
+\def\dbhei{Noto Sans CJK SC}
+\def\dbkai{AR PL KaitiM GB}
+\def\dbfang{Noto Serif CJK SC}
+
+% 宋体（Word：宋体；在 Windows 对应 SimSun）
+\IfFontExistsTF{SimSun}{\def\dbsong{SimSun}}{%
+  \IfFontExistsTF{宋体}{\def\dbsong{宋体}}{%
+    \IfFontExistsTF{Songti SC}{\def\dbsong{Songti SC}}{%
+      \ClassWarningNoLine{xjtudbreport}{SimSun/宋体 not installed; using Noto Serif CJK SC for preview}%
+    }%
+  }%
+}
+% 黑体（Word：黑体；在 Windows 对应 SimHei）
+\IfFontExistsTF{SimHei}{\def\dbhei{SimHei}}{%
+  \IfFontExistsTF{黑体}{\def\dbhei{黑体}}{%
+    \IfFontExistsTF{Heiti SC}{\def\dbhei{Heiti SC}}{%
+      \ClassWarningNoLine{xjtudbreport}{SimHei/黑体 not installed; using Noto Sans CJK SC for preview}%
+    }%
+  }%
+}
+% 楷体（Word：楷体；在 Windows 对应 KaiTi）
+\IfFontExistsTF{KaiTi}{\def\dbkai{KaiTi}}{%
+  \IfFontExistsTF{楷体}{\def\dbkai{楷体}}{%
+    \IfFontExistsTF{Kaiti SC}{\def\dbkai{Kaiti SC}}{%
+      \ClassWarningNoLine{xjtudbreport}{KaiTi/楷体 not installed; using AR PL KaitiM GB for preview}%
+    }%
+  }%
+}
+% 二级标题：原 Word 样式 XML 实际为“华文仿宋”；
+% 其余平台可选 FangSong / STFangsong。
+\IfFontExistsTF{华文仿宋}{\def\dbfang{华文仿宋}}{%
+  \IfFontExistsTF{STFangsong}{\def\dbfang{STFangsong}}{%
+    \IfFontExistsTF{FangSong}{\def\dbfang{FangSong}}{%
+      \IfFontExistsTF{仿宋}{\def\dbfang{仿宋}}{%
+        \ClassWarningNoLine{xjtudbreport}{STFangsong/华文仿宋/FangSong not installed; using Noto Serif CJK SC for preview}%
+      }%
+    }%
+  }%
+}
+
+% 字体绑定：只修改 font-config.tex 即可调字族。
+% 同时设置 CJK 与西文字体，避免旧版标题数字仍显示为 Latin Modern。
+\setCJKmainfont{\dbsong}
+\setCJKsansfont{\dbhei}
+\setCJKmonofont{\dbsong}
+\setCJKfamilyfont{dbsong}{\dbsong}
+\setCJKfamilyfont{dbhei}{\dbhei}
+\setCJKfamilyfont{dbkai}{\dbkai}
+\setCJKfamilyfont{dbfang}{\dbfang}
+\setmainfont{\dbsong}
+\newfontfamily\dbsonglatin{\dbsong}
+\newfontfamily\dbheilatin{\dbhei}
+\newfontfamily\dbkailatin{\dbkai}
+\newfontfamily\dbfanglatin{\dbfang}
+
+% 显式重定义 ctex 的四种字体命令：不会再继承错误的备用设置。
+% fontset=none 时，ctex 不一定预先定义这些命令。
+\providecommand{\songti}{}
+\providecommand{\heiti}{}
+\providecommand{\kaishu}{}
+\providecommand{\fangsong}{}
+\renewcommand{\songti}{\CJKfamily{dbsong}\dbsonglatin}
+\renewcommand{\heiti}{\CJKfamily{dbhei}\dbheilatin}
+\renewcommand{\kaishu}{\CJKfamily{dbkai}\dbkailatin}
+\renewcommand{\fangsong}{\CJKfamily{dbfang}\dbfanglatin}
+
+% 编译日志中打印实际选择的字体。
+\typeout{XJTU-FONT-SELECT: Songti = \dbsong}
+\typeout{XJTU-FONT-SELECT: Heiti = \dbhei}
+\typeout{XJTU-FONT-SELECT: Kaiti = \dbkai}
+\typeout{XJTU-FONT-SELECT: Fangsong = \dbfang}

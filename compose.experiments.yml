@@ -1,0 +1,24 @@
+# OceanBase Database course environment.
+services:
+  oceanbase-course:
+    image: oceanbase/oceanbase-ce@sha256:eaa2c3b3513fa21e4a658f197c1deb93c9d6b6eb742cfa5ef0f085f82b9cec54
+    container_name: bike-oceanbase-course
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    environment:
+      MODE: mini
+      OB_MEMORY_LIMIT: 6G
+      OB_SYSTEM_MEMORY: 1G
+      OB_DATAFILE_SIZE: 5G
+      OB_LOG_DISK_SIZE: 5G
+      OB_TENANT_PASSWORD: ${COURSE_DB_PASSWORD:?Load .env.oceanbase}
+    ports:
+      - '127.0.0.1:2883:2881'
+    volumes:
+      - course_ob_data:/root/ob
+      - course_ob_cluster:/root/.obd/cluster
+volumes:
+  course_ob_data:
+  course_ob_cluster:

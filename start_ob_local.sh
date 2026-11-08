@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the app against an existing local OceanBase/seekdb instance.
+# Start the app against an existing local OceanBase Database instance.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"

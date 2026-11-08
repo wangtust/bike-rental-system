@@ -1,4 +1,4 @@
-"""Database connection for SQLite quick preview or OceanBase MySQL tenant."""
+"""OceanBase MySQL tenant connection; explicit SQLite URLs are reserved for unit tests."""
 import os
 import time
 from pathlib import Path
@@ -6,8 +6,11 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DEFAULT_SQLITE_PATH = Path(__file__).resolve().parents[1] / 'bike_rental.db'
-DATABASE_URL = os.getenv('DATABASE_URL', f'sqlite:///{DEFAULT_SQLITE_PATH}')
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parents[2] / '.env')
+DATABASE_URL = os.getenv('DATABASE_URL')
+if not DATABASE_URL:
+    raise RuntimeError('Configure DATABASE_URL for OceanBase in the project .env file')
 IS_SQLITE = DATABASE_URL.startswith('sqlite')
 
 class Base(DeclarativeBase):
@@ -42,6 +45,29 @@ def initialize_server_database():
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1200,
     connect_args={'check_same_thread': False} if IS_SQLITE else {},
     echo=os.getenv('SQL_ECHO', '0') == '1')
+
+def enforce_transaction_mode(target_engine):
+    """Ensure pooled MySQL connections really have autocommit disabled.
+
+    Some compatible servers report autocommit enabled after driver/dialect
+    initialization despite the driver's requested default. SQLAlchemy sessions
+    rely on DBAPI transaction mode for SELECT FOR UPDATE and rollback semantics.
+    Check on checkout, after dialect initialization and when a pool reuses a
+    connection whose session settings may have changed.
+    """
+    if target_engine.dialect.name == 'sqlite':
+        return target_engine
+
+    @event.listens_for(target_engine, 'checkout')
+    def disable_autocommit(connection, _record, _proxy):
+        connection.autocommit(False)
+        if connection.get_autocommit():
+            raise RuntimeError('Database connection must disable autocommit')
+
+    return target_engine
+
+
+enforce_transaction_mode(engine)
 
 if IS_SQLITE:
     @event.listens_for(engine, 'connect')
