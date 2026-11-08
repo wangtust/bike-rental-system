@@ -5,9 +5,9 @@
 
 异常处理包括余额不足、卡片挂失、车辆维护、重复租车、重复还车及删除有历史交易的卡。可测试的约束是：余额不为负；充值金额大于0且不超过10000元；失败事务不留下半完成订单。为落实按租用时间扣费，计费规则设定为：前30分钟免费，之后每开始30分钟1元；余额不足时充值后再结算。\par
 
-\section{概念结构设计}
+\clearpage\section{概念结构设计}
 \begin{center}\begin{minipage}{\linewidth}\centering
-\includegraphics[width=.78\linewidth,height=.38\textheight,keepaspectratio]{../figures/er_diagram.pdf}
+\includegraphics[width=.96\linewidth,height=.49\textheight,keepaspectratio]{../figures/er_diagram.pdf}
 \captionof{figure}{E-R图}
 \end{minipage}\end{center}
 
@@ -517,7 +517,7 @@ class HashIndex:
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{../figures/terminal_hash.png}
-\caption{散列表实际终端测试截图}
+\caption{散列表终端测试截图}
 \end{figure}
 
 \subsection{并发一致性问题与修复}
@@ -832,7 +832,7 @@ B+树测试实例输出：\par
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{../figures/terminal_bplus.png}
-\caption{B+树实际终端测试截图}
+\caption{B+树终端测试截图}
 \end{figure}
 
 \subsection{冲突可串行性判别}
@@ -929,7 +929,7 @@ if __name__ == '__main__':
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{../figures/terminal_serializability.png}
-\caption{冲突可串行性实际终端测试截图}
+\caption{冲突可串行性终端测试截图}
 \end{figure}
 
 \subsection{Paxos协议实现与测试}
@@ -1034,7 +1034,7 @@ if __name__ == '__main__':
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{../figures/terminal_paxos.png}
-\caption{Paxos实际终端测试截图}
+\caption{Paxos终端测试截图}
 \end{figure}
 
 \subsection{核心算法测试结果}

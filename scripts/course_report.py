@@ -44,18 +44,20 @@ def figures(q,con):
     axes[0].set_ylabel('同一车辆的未结束订单数');axes[1].set_ylabel('平均延迟 / ms（3轮均值）');figsave('concurrency.png')
     # Vector E-R diagram: entity attributes and noncrossing, cardinality-labelled links.
     from matplotlib.patches import Rectangle
-    fig,ax=plt.subplots(figsize=(7.2,5.4))
+    fig,ax=plt.subplots(figsize=(10,7.5))
+    entity_text=[]
     ax.set_xlim(0,12);ax.set_ylim(0,9);ax.axis('off')
     def entity(x,y,title,attrs):
         w,h=3.35,2.10
         ax.add_patch(Rectangle((x,y),w,h,facecolor='white',edgecolor='#263238',linewidth=1.2))
-        ax.add_patch(Rectangle((x,y+h-.40),w,.40,facecolor='#e8eef3',edgecolor='#263238',linewidth=1.0))
-        ax.text(x+w/2,y+h-.20,title,ha='center',va='center',fontsize=8.8,weight='bold')
-        ax.text(x+.13,y+h-.52,attrs,ha='left',va='top',fontsize=8.0,linespacing=1.4)
-    entity(4.325,6.75,'用户 users','id（主键） / username（唯一）\nfull_name / phone（唯一）\npassword_hash / role / created_at')
+        ax.add_patch(Rectangle((x,y+h-.62),w,.62,facecolor='#e8eef3',edgecolor='#263238',linewidth=1.0))
+        heading=ax.text(x+w/2,y+h-.31,title.replace(' ', '\n', 1),ha='center',va='center',fontsize=11,weight='bold',linespacing=1.05)
+        body=ax.text(x+.13,y+h-.75,attrs,ha='left',va='top',fontsize=10.5,linespacing=1.22)
+        entity_text.append((x,y,w,h,heading,body))
+    entity(4.325,6.75,'用户 users','id（主键） / username（唯一）\nfull_name / phone（唯一）\npassword_hash / role\ncreated_at')
     entity(4.325,3.40,'射频卡 rfid_cards','id（主键） / card_no（唯一）\nuser_id（外键） / balance\nstatus / created_at')
     entity(.15,3.40,'自行车 bicycles','id（主键） / bike_no（唯一）\nmodel / location / status\ncreated_at')
-    entity(8.50,3.40,'充值终端 recharge_terminals','id（主键） / terminal_no（唯一）\nname / location / status')
+    entity(8.50,3.40,'充值终端 recharge_terminals','id（主键）\nterminal_no（唯一）\nname / location / status')
     entity(.15,.10,'租赁记录 rental_records','id（主键） / card_id（外键）\nbicycle_id（外键） / rented_at\nreturned_at / amount / status')
     entity(8.50,.10,'充值记录 recharge_records','id（主键） / card_id（外键）\nterminal_id（外键） / amount\nbalance_before / balance_after\ncreated_at')
     def link(points,label,labelpos,one,many):
@@ -68,6 +70,18 @@ def figures(q,con):
     link([(10.175,3.40),(10.175,2.20)],'办理充值',(10.175,2.80),(10.38,3.22),(10.38,2.38))
     link([(5.15,3.40),(5.15,1.15),(3.50,1.15)],'产生租赁',(5.15,2.60),(5.36,3.22),(3.70,1.35))
     link([(6.85,3.40),(6.85,1.15),(8.50,1.15)],'产生充值',(6.85,2.60),(7.06,3.22),(8.29,1.35))
+    fig.canvas.draw()
+    renderer=fig.canvas.get_renderer()
+    # Keep all labels inside their entity frames before exporting the vector image.
+    for x,y,w,h,heading,body in entity_text:
+        left,bottom=ax.transData.transform((x+.08,y+.05))
+        right,top=ax.transData.transform((x+w-.08,y+h-.05))
+        for label in [heading,body]:
+            bounds=label.get_window_extent(renderer)
+            while bounds.x0 < left or bounds.x1 > right or bounds.y0 < bottom or bounds.y1 > top:
+                label.set_fontsize(label.get_fontsize()-.25)
+                bounds=label.get_window_extent(renderer)
+            assert bounds.x0>=left and bounds.x1<=right and bounds.y0>=bottom and bounds.y1<=top, label.get_text()
     fig.savefig(FIG/'er_diagram.pdf',bbox_inches='tight')
     figsave('er_diagram.png')
 
@@ -132,7 +146,7 @@ def build():
     for title,v in [('JOIN优化前',q['join']['before']),('JOIN优化后',q['join']['after']),('单表忽略索引',q['index']['without_index']),('单表使用索引',q['index']['with_index'])]:
         add('### '+title+'\n```sql\n'+v['sql']+'\n```\n\n```text\n'+'\n'.join(' '.join(map(str,r)) for r in v['explain'])+'\n```\n逐次耗时/ms：'+str(v['samples_ms']))
     add('![查询耗时](figures/query_comparison.png)\n\n索引的收益来自减少扫描的记录数。索引也增加写入维护与存储成本，低选择性条件未必获益。OceanBase存储引擎涉及LSM体系，本报告将Python自实现B+树作为算法教学，不把它等同于OceanBase的物理存储实现；相关概念参考官方存储架构文档。\n\n### 顺序扫描、B+树和散列算法比较\n```text\n'+(OUT/'hash.log').read_text()+'\n```\n这里比较10000条内存记录上的1000次等值查找。散列索引使用整数键乘法散列，以桶内链表处理冲突；装载因子超过0.75时桶数翻倍并重新散列，支持插入、更新、检索和删除。平均等值查找为O(1)，大量冲突时可退化为O(n)。B+树支持额外的有序范围查询；此结果不代表数据库端支持USING HASH二级索引，也不能与数据库SQL计时直接横向比较。')
-    add('散列表核心代码：\n\n'+code('algorithms/hash_index.py')+'\n\n测试覆盖同桶冲突、重复键更新、删除、查找失败和扩容后的数据保持。\n\n![散列表实际终端测试截图](figures/terminal_hash.png)')
+    add('散列表核心代码：\n\n'+code('algorithms/hash_index.py')+'\n\n测试覆盖同桶冲突、重复键更新、删除、查找失败和扩容后的数据保持。\n\n![散列表终端测试截图](figures/terminal_hash.png)')
     add('## 7 并发一致性问题与修复')
     if failure:
         add(f"原代码的独立100客户端复现中，成功{failure['successes']}次、未结束订单{failure['open_rentals']}笔。诊断发现驱动请求autocommit=False，但未保护连接服务器端@@autocommit={tx['unprotected_server_autocommit']}，行锁没有保持到整个业务事务结束。修复在连接池checkout事件显式关闭自动提交，修复后@@autocommit={tx['guarded_server_autocommit']}。回归验证插入flush后rollback，新会话中剩余{tx['rows_after_explicit_rollback']}条。失败证据保存在concurrency_failure.json；下表为修复后复测。")
@@ -151,13 +165,13 @@ def build():
     add('```sql\nALTER TABLE bicycles ADD COLUMN maintenance_note VARCHAR(255) NULL;\nSHOW COLUMNS FROM bicycles;\nSELECT COUNT(*) FROM rental_records r LEFT JOIN bicycles b ON b.id=r.bicycle_id WHERE b.id IS NULL;\nALTER TABLE bicycles DROP COLUMN maintenance_note;\n```\n\n增加可空字段后，原有全部映射字段的摘要保持一致，孤立租赁记录数为0；实验最后删除新增字段，恢复原结构。这里验证的是逻辑快照及结构变更前后数据完整性；没有模拟物理灾难、时间点恢复或持续流量下的在线DDL延迟，且不是60万条数据的全量恢复实验。')
     add('## 9 B+树实现与测试\n\n内部结点保存分隔键与子结点，叶结点保存键值并通过链表支持范围检索。插入溢出时分裂叶结点并向父结点传播；删除不足时向相邻结点借位或合并，必要时收缩根。check验证有序性、容量约束、层高与叶链一致性。测试包括重复键更新、范围查询，以及不同阶数下500个键随机插入和逐个删除后检查不变量。\n\n'+code('algorithms/bplus_tree/bplus_tree.py',17,152))
     add('B+树测试实例输出：\n```json\n'+json.dumps(alg['bplus'],ensure_ascii=False,indent=2)+'\n```')
-    add('![B+树实际终端测试截图](figures/terminal_bplus.png)')
+    add('![B+树终端测试截图](figures/terminal_bplus.png)')
     add('## 10 冲突可串行性判别\n\n同一数据项被不同事务访问，且至少一个为写操作时，按调度先后在事务前驱图中添加有向边；拓扑排序能访问全部事务则无环，可得到串行等价顺序；否则不可冲突串行化。读读不产生冲突边。\n\n'+code('algorithms/serializability/serializability.py',0,65))
     add('实测案例：\n```json\n'+json.dumps({'无环':alg['serializable'],'有环':alg['cycle']},ensure_ascii=False,indent=2)+'\n```')
-    add('![冲突可串行性实际终端测试截图](figures/terminal_serializability.png)')
+    add('![冲突可串行性终端测试截图](figures/terminal_serializability.png)')
     add('## 11 Paxos协议实现与测试\n\n采用单值Paxos模拟。提议者发送Prepare，接受者承诺不再接受更小编号；收到多数Promise后，继承其中编号最高的已接受值；Accept获得多数票则选定。5个接受者中1个离线仍有多数；已有A被选定后，高编号提议B必须继承A；仅2个在线时不能选定，恢复在线后可重试。\n\n'+code('algorithms/paxos/paxos.py',0,65))
     add('```json\n'+json.dumps(alg['paxos'],ensure_ascii=False,indent=2)+'\n```\n\n这是进程内、无网络与持久化的单值协议教学实现，没有实现Multi-Paxos、日志复制和节点重启持久恢复，也没有把它作为OceanBase底层共识的实验证据。')
-    add('![Paxos实际终端测试截图](figures/terminal_paxos.png)')
+    add('![Paxos终端测试截图](figures/terminal_paxos.png)')
     add('## 12 核心算法测试结果\n\n```text\n'+(OUT/'tests.log').read_text().split('=============================== warnings summary')[0]+'\n```')
     add('算法测试覆盖B+树操作、散列表冲突与扩容、冲突可串行性判别和Paxos协议；各算法配图为Xterm终端实际执行示例与测试程序后的窗口截图，展示输入、输出和测试结果。接口测试为辅助验证，不作为OceanBase性能实验依据。')
     for filename,label in [('evidence_crud.png','CRUD测试输出'),('evidence_concurrency.png','并发测试输出')]:

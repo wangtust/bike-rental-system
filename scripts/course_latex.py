@@ -35,7 +35,7 @@ def main():
             started=True
             title=re.sub(r'^\d+\s+','',line[3:]);last_heading=title;num=int(re.match(r'## (\d+)',line).group(1))
             if num==1:emit(r'\section{需求分析}')
-            elif num==2:emit(r'\section{概念结构设计}')
+            elif num==2:emit(r'\clearpage\section{概念结构设计}')
             elif num==3:emit(r'\section{物理结构设计}')
             elif num==4:emit(r'\section{数据库功能实现与实验}'+'\n'+r'\subsection{'+inline(title)+'}')
             elif num==9:emit(r'\section{数据库核心技术实现与测试}'+'\n'+r'\subsection{'+inline(title)+'}')
@@ -82,7 +82,7 @@ def main():
                 file=Path(m[2]).name
                 if file=='er_diagram.png':file='er_diagram.pdf'
                 if file=='er_diagram.pdf':
-                    emit(r'\begin{center}\begin{minipage}{\linewidth}\centering'+'\n'+r'\includegraphics[width=.78\linewidth,height=.38\textheight,keepaspectratio]{../figures/'+file+'}\n'+r'\captionof{figure}{'+inline(m[1])+'}\n'+r'\end{minipage}\end{center}')
+                    emit(r'\begin{center}\begin{minipage}{\linewidth}\centering'+'\n'+r'\includegraphics[width=.96\linewidth,height=.49\textheight,keepaspectratio]{../figures/'+file+'}\n'+r'\captionof{figure}{'+inline(m[1])+'}\n'+r'\end{minipage}\end{center}')
                     i+=1
                     continue
                 emit(r'\begin{figure}[htbp]\centering'+'\n'+r'\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{../figures/'+file+'}\n'+r'\caption{'+inline(m[1])+'}\n'+r'\end{figure}')

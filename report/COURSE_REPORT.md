@@ -484,7 +484,7 @@ class HashIndex:
 
 测试覆盖同桶冲突、重复键更新、删除、查找失败和扩容后的数据保持。
 
-![散列表实际终端测试截图](figures/terminal_hash.png)
+![散列表终端测试截图](figures/terminal_hash.png)
 
 ## 7 并发一致性问题与修复
 
@@ -757,7 +757,7 @@ B+树测试实例输出：
 }
 ```
 
-![B+树实际终端测试截图](figures/terminal_bplus.png)
+![B+树终端测试截图](figures/terminal_bplus.png)
 
 ## 10 冲突可串行性判别
 
@@ -851,7 +851,7 @@ if __name__ == '__main__':
 }
 ```
 
-![冲突可串行性实际终端测试截图](figures/terminal_serializability.png)
+![冲突可串行性终端测试截图](figures/terminal_serializability.png)
 
 ## 11 Paxos协议实现与测试
 
@@ -953,7 +953,7 @@ if __name__ == '__main__':
 
 这是进程内、无网络与持久化的单值协议教学实现，没有实现Multi-Paxos、日志复制和节点重启持久恢复，也没有把它作为OceanBase底层共识的实验证据。
 
-![Paxos实际终端测试截图](figures/terminal_paxos.png)
+![Paxos终端测试截图](figures/terminal_paxos.png)
 
 ## 12 核心算法测试结果
 
